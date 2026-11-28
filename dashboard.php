@@ -315,37 +315,44 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
                     </a>
                 <?php endif; ?>
 <!-- 5. Comunicación por WhatsApp con detalle de cita y pago -->
-                <?php
-                  $idCitaActual = (int)($cita['id_cita'] ?? 0);
-                  $totalCita = (float)($cita['total'] ?? ($cita['total_cita'] ?? ($cita['precio'] ?? 0)));
+<?php
+  $idCitaActual = (int)($cita['id_cita'] ?? 0);
+  $totalCita = (float)($cita['total'] ?? ($cita['total_cita'] ?? ($cita['precio'] ?? 0)));
 
-                  $pagadoRaw = $cita['monto_pagado'] ?? ($cita['pagado'] ?? ($cita['anticipo'] ?? null));
-                  if ($pagadoRaw !== null && is_numeric($pagadoRaw)) {
-                      $pagadoCita = (float)$pagadoRaw;
-                  } elseif (isset($conexion) && $idCitaActual > 0) {
-                      $stmtPagado = $conexion->prepare("SELECT COALESCE(SUM(monto), 0) FROM pagos WHERE id_cita = :id_cita");
-                      $stmtPagado->execute([':id_cita' => $idCitaActual]);
-                      $pagadoCita = (float)$stmtPagado->fetchColumn();
-                  } else {
-                      $pagadoCita = 0.0;
-                  }
+  $pagadoRaw = $cita['monto_pagado'] ?? ($cita['pagado'] ?? ($cita['anticipo'] ?? null));
+  if ($pagadoRaw !== null && is_numeric($pagadoRaw)) {
+      $pagadoCita = (float)$pagadoRaw;
+  } elseif (isset($conexion) && $idCitaActual > 0) {
+      $stmtPagado = $conexion->prepare("SELECT COALESCE(SUM(monto), 0) FROM pagos WHERE id_cita = :id_cita");
+      $stmtPagado->execute([':id_cita' => $idCitaActual]);
+      $pagadoCita = (float)$stmtPagado->fetchColumn();
+  } else {
+      $pagadoCita = 0.0;
+  }
 
-                  $faltaPagar = max(0.0, round($totalCita - $pagadoCita, 2));
+  $faltaPagar = max(0.0, round($totalCita - $pagadoCita, 2));
 
-                  if (strcasecmp(trim($cita['estado'] ?? ''), 'Cancelada') === 0) {
-                      $detalleMsg = "Te contactamos de Consientt Spa respecto a tu cita #" . $idCitaActual .
-                                    " programada para " . ($cita['fecha_y_hora'] ?? '') . " (actualmente cancelada).";
-                  } elseif ($faltaPagar <= 0.01 && $totalCita > 0) {
-                      $detalleMsg = "Hola " . ($cita['cliente_nombre'] ?? '') . ", tu cita #" . $idCitaActual .
-                                    " en Consientt Spa está validada para el " . ($cita['fecha_y_hora'] ?? '') .
-                                    ". Tu pago está completo ($" . number_format($totalCita, 2) . ").";
-                  } else {
-                      $detalleMsg = "Hola " . ($cita['cliente_nombre'] ?? '') . ", te confirmamos tu cita #" . $idCitaActual .
-                                    " en Consientt Spa para el " . ($cita['fecha_y_hora'] ?? '') .
-                                    ". Anticipo/pagado: $" . number_format($pagadoCita, 2) .
-                                    " | Saldo pendiente por pagar: $" . number_format($faltaPagar, 2) .
-                                    " (total del servicio: $" . number_format($totalCita, 2) . ").";
-                  }
+  if (strcasecmp(trim($cita['estado'] ?? ''), 'Cancelada') === 0) {
+      $detalleMsg = "Te contactamos de Consientt Spa respecto a tu cita #" . $idCitaActual .
+                    " programada para " . ($cita['fecha_y_hora'] ?? '') . " (actualmente cancelada).";
+  } elseif ($faltaPagar <= 0.01 && $totalCita > 0) {
+      $detalleMsg = "Hola " . ($cita['cliente_nombre'] ?? '') . ", tu cita #" . $idCitaActual .
+                    " en Consientt Spa está validada para el " . ($cita['fecha_y_hora'] ?? '') .
+                    ". Tu pago está completo ($" . number_format($totalCita, 2) . ").";
+  } else {
+      $detalleMsg = "Hola " . ($cita['cliente_nombre'] ?? '') . ", te confirmamos tu cita #" . $idCitaActual .
+                    " en Consientt Spa para el " . ($cita['fecha_y_hora'] ?? '') .
+                    ". Anticipo/pagado: $" . number_format($pagadoCita, 2) .
+                    " | Saldo pendiente por pagar: $" . number_format($faltaPagar, 2) .
+                    " (total del servicio: $" . number_format($totalCita, 2) . ").";
+  }
+
+  $telRaw = preg_replace('/\D+/', '', (string)($cita['cliente_telefono'] ?? ''));
+  if (strlen($telRaw) === 10) {
+      $telRaw = '52' . $telRaw;
+  }
+  $waUrl = "https://wa.me/" . $telRaw . "?text=" . urlencode($detalleMsg);
+?>
 
                   $telRaw = preg_replace('/\D+/', '', (string)($cita['cliente_telefono'] ?? ''));
                   if (strlen($telRaw) === 10) {
