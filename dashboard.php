@@ -433,12 +433,19 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
 
        <!-- PESTAÑA: CLIENTES -->
 <section id="tab-clientes" class="dashboard-tab">
-  <div class="action-bar">
+  <div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
     <h3>Registros de <code>clientes</code></h3>
-    <button class="btn-action" onclick="abrirModalCliente()"><i class="fas fa-plus"></i> Añadir Cliente</button>
+
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <input type="text" id="filtro-cliente-busqueda" placeholder="Buscar por #ID, nombre, teléfono o correo..." style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; min-width: 250px;">
+      <button type="button" id="limpiar-filtro-cliente" style="padding: 7px 12px; border: none; border-radius: 6px; background: #3a1e3a; color: #fff; cursor: pointer; font-size: 0.85rem;">
+        Limpiar
+      </button>
+      <button class="btn-action" onclick="abrirModalCliente()"><i class="fas fa-plus"></i> Añadir Cliente</button>
+    </div>
   </div>
   <div class="table-wrapper">
-    <table>
+    <table id="tabla-clientes">
       <thead>
         <tr>
           <th>ID Cliente</th>
@@ -463,7 +470,11 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
                   ? "https://wa.me/" . $telLimpio . "?text=" . urlencode($mensajeCli)
                   : "";
             ?>
-            <tr>
+            <tr class="fila-cliente"
+                data-id="<?php echo htmlspecialchars((string)($cli['idcliente'] ?? '')); ?>"
+                data-nombre="<?php echo htmlspecialchars(mb_strtolower(trim($cli['nombre'] ?? ''), 'UTF-8')); ?>"
+                data-telefono="<?php echo htmlspecialchars(preg_replace('/\D+/', '', (string)($cli['telefono'] ?? ''))); ?>"
+                data-correo="<?php echo htmlspecialchars(mb_strtolower(trim($cli['correo'] ?? ''), 'UTF-8')); ?>">
               <td><strong>#<?php echo $cli['idcliente']; ?></strong></td>
               <td><?php echo htmlspecialchars($cli['nombre']); ?></td>
               <td><?php echo htmlspecialchars($cli['telefono'] ?? 'N/D'); ?></td>
@@ -497,6 +508,58 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
   </div>
 </section>
 
+<script>
+(function () {
+  const inputBusqueda = document.getElementById('filtro-cliente-busqueda');
+  const btnLimpiar = document.getElementById('limpiar-filtro-cliente');
+  const tabla = document.getElementById('tabla-clientes');
+  if (!inputBusqueda || !btnLimpiar || !tabla) return;
+
+  const tbody = tabla.querySelector('tbody');
+  const filas = Array.from(tbody.querySelectorAll('tr.fila-cliente'));
+
+  let filaVacia = document.getElementById('fila-sin-clientes-filtro');
+  if (!filaVacia) {
+    filaVacia = document.createElement('tr');
+    filaVacia.id = 'fila-sin-clientes-filtro';
+    filaVacia.style.display = 'none';
+    filaVacia.innerHTML = '<td colspan="5" style="text-align: center;">No hay clientes que coincidan con la búsqueda.</td>';
+    tbody.appendChild(filaVacia);
+  }
+
+  function filtrarClientes() {
+    const raw = inputBusqueda.value.trim().toLowerCase();
+    const qTexto = raw.replace(/^#/, '');
+    const qDigitos = raw.replace(/\D+/g, '');
+
+    let visibles = 0;
+
+    filas.forEach((fila) => {
+      const id = (fila.dataset.id || '').toLowerCase();
+      const nombre = (fila.dataset.nombre || '').toLowerCase();
+      const telefono = (fila.dataset.telefono || '').toLowerCase();
+      const correo = (fila.dataset.correo || '').toLowerCase();
+
+      const coincideId = !qTexto || id.includes(qTexto);
+      const coincideNombre = !qTexto || nombre.includes(qTexto);
+      const coincideCorreo = !qTexto || correo.includes(qTexto);
+      const coincideTelefono = !qDigitos || telefono.includes(qDigitos);
+
+      const mostrar = !raw || coincideId || coincideNombre || coincideCorreo || coincideTelefono;
+      fila.style.display = mostrar ? '' : 'none';
+      if (mostrar) visibles++;
+    });
+
+    filaVacia.style.display = (filas.length > 0 && visibles === 0) ? '' : 'none';
+  }
+
+  inputBusqueda.addEventListener('input', filtrarClientes);
+  btnLimpiar.addEventListener('click', () => {
+    inputBusqueda.value = '';
+    filtrarClientes();
+  });
+})();
+</script>
      <!-- PESTAÑA: EMPLEADOS -->
         <section id="tab-empleados" class="dashboard-tab">
           <div class="action-bar">
