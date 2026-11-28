@@ -236,11 +236,20 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
         
 <!-- PESTAÑA: CITAS -->
 <section id="tab-citas" class="dashboard-tab active">
-  <div class="action-bar">
+  <div class="action-bar" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
     <h3>Registros de <code>citas</code></h3>
+
+    <div id="filtros-citas" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <input type="text" id="filtro-cita-busqueda" placeholder="Buscar por #ID o nombre..." style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem;">
+      <input type="date" id="filtro-cita-fecha" title="Filtrar por fecha" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem;">
+      <input type="time" id="filtro-cita-hora" title="Filtrar por hora" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem;">
+      <button type="button" id="limpiar-filtros-citas" style="padding: 7px 12px; border: none; border-radius: 6px; background: #3a1e3a; color: #fff; cursor: pointer; font-size: 0.85rem;">
+        Limpiar
+      </button>
+    </div>
   </div>
   <div class="table-wrapper">
-    <table>
+    <table id="tabla-citas">
       <thead>
         <tr>
           <th>ID Cita</th>
@@ -254,11 +263,14 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
       </thead>
       <tbody>
         <?php if (empty($citas)): ?>
-          <tr><td colspan="7" style="text-align: center;">No hay citas registradas.</td></tr>
+          <tr id="fila-sin-citas"><td colspan="7" style="text-align: center;">No hay citas registradas.</td></tr>
         <?php else: ?>
           <?php foreach ($citas as $cita): ?>
             <?php $yaPaso = strtotime($cita['fecha_y_hora']) < time(); ?>
-            <tr>
+            <tr class="fila-cita"
+                data-id="<?php echo htmlspecialchars((string)$cita['id_cita']); ?>"
+                data-cliente="<?php echo htmlspecialchars(mb_strtolower(trim($cita['cliente_nombre'] ?? ''), 'UTF-8')); ?>"
+                data-fechahora="<?php echo htmlspecialchars(trim($cita['fecha_y_hora'] ?? '')); ?>">
               <td><strong>#<?php echo $cita['id_cita']; ?></strong></td>
               <td><?php echo htmlspecialchars($cita['cliente_nombre']); ?></td>
               <td><?php echo htmlspecialchars($cita['empleado_nombre']); ?></td>
@@ -314,7 +326,8 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
                         <i class="fas fa-times"></i>
                     </a>
                 <?php endif; ?>
-<!-- 5. Comunicación por WhatsApp con detalle de cita y pago -->
+
+                <!-- 5. Comunicación por WhatsApp con detalle de cita y pago -->
                 <?php
                   $idCitaActual = (int)($cita['id_cita'] ?? 0);
                   $totalCita = (float)($cita['total'] ?? ($cita['total_cita'] ?? ($cita['precio'] ?? 0)));
@@ -365,6 +378,65 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
     </table>
   </div>
 </section>
+
+<script>
+(function () {
+  const inputBusqueda = document.getElementById('filtro-cita-busqueda');
+  const inputFecha = document.getElementById('filtro-cita-fecha');
+  const inputHora = document.getElementById('filtro-cita-hora');
+  const btnLimpiar = document.getElementById('limpiar-filtros-citas');
+  const tabla = document.getElementById('tabla-citas');
+  if (!inputBusqueda || !inputFecha || !inputHora || !btnLimpiar || !tabla) return;
+
+  const tbody = tabla.querySelector('tbody');
+  const filas = Array.from(tbody.querySelectorAll('tr.fila-cita'));
+
+  let filaVaciaFiltro = document.getElementById('fila-sin-resultados-filtro');
+  if (!filaVaciaFiltro) {
+    filaVaciaFiltro = document.createElement('tr');
+    filaVaciaFiltro.id = 'fila-sin-resultados-filtro';
+    filaVaciaFiltro.style.display = 'none';
+    filaVaciaFiltro.innerHTML = '<td colspan="7" style="text-align: center;">No hay citas que coincidan con el filtro.</td>';
+    tbody.appendChild(filaVaciaFiltro);
+  }
+
+  function filtrarCitas() {
+    const q = inputBusqueda.value.trim().toLowerCase().replace(/^#/, '');
+    const fecha = inputFecha.value.trim(); // YYYY-MM-DD
+    const hora = inputHora.value.trim();  // HH:MM
+
+    let visibles = 0;
+
+    filas.forEach((fila) => {
+      const id = (fila.dataset.id || '').toLowerCase();
+      const cliente = (fila.dataset.cliente || '').toLowerCase();
+      const fechaHora = (fila.dataset.fechahora || ''); // ej. "2026-11-29 10:30:00"
+
+      const coincideTexto = !q || id.includes(q) || cliente.includes(q);
+      const coincideFecha = !fecha || fechaHora.startsWith(fecha);
+      const coincideHora = !hora || fechaHora.includes(' ' + hora);
+
+      const mostrar = coincideTexto && coincideFecha && coincideHora;
+      fila.style.display = mostrar ? '' : 'none';
+      if (mostrar) visibles++;
+    });
+
+    filaVaciaFiltro.style.display = (filas.length > 0 && visibles === 0) ? '' : 'none';
+  }
+
+  inputBusqueda.addEventListener('input', filtrarCitas);
+  inputFecha.addEventListener('change', filtrarCitas);
+  inputHora.addEventListener('input', filtrarCitas);
+  inputHora.addEventListener('change', filtrarCitas);
+
+  btnLimpiar.addEventListener('click', () => {
+    inputBusqueda.value = '';
+    inputFecha.value = '';
+    inputHora.value = '';
+    filtrarCitas();
+  });
+})();
+</script>
 
        <!-- PESTAÑA: CLIENTES -->
 <section id="tab-clientes" class="dashboard-tab">
