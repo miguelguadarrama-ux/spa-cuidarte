@@ -242,7 +242,6 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
     <div id="filtros-citas" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
       <input type="text" id="filtro-cita-busqueda" placeholder="Buscar por #ID o nombre..." style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem;">
       <input type="date" id="filtro-cita-fecha" title="Filtrar por fecha" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem;">
-      <input type="time" id="filtro-cita-hora" title="Filtrar por hora" style="padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem;">
       <button type="button" id="limpiar-filtros-citas" style="padding: 7px 12px; border: none; border-radius: 6px; background: #3a1e3a; color: #fff; cursor: pointer; font-size: 0.85rem;">
         Limpiar
       </button>
@@ -383,10 +382,9 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
 (function () {
   const inputBusqueda = document.getElementById('filtro-cita-busqueda');
   const inputFecha = document.getElementById('filtro-cita-fecha');
-  const inputHora = document.getElementById('filtro-cita-hora');
   const btnLimpiar = document.getElementById('limpiar-filtros-citas');
   const tabla = document.getElementById('tabla-citas');
-  if (!inputBusqueda || !inputFecha || !inputHora || !btnLimpiar || !tabla) return;
+  if (!inputBusqueda || !inputFecha || !btnLimpiar || !tabla) return;
 
   const tbody = tabla.querySelector('tbody');
   const filas = Array.from(tbody.querySelectorAll('tr.fila-cita'));
@@ -403,7 +401,6 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
   function filtrarCitas() {
     const q = inputBusqueda.value.trim().toLowerCase().replace(/^#/, '');
     const fecha = inputFecha.value.trim(); // YYYY-MM-DD
-    const hora = inputHora.value.trim();  // HH:MM
 
     let visibles = 0;
 
@@ -414,9 +411,8 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
 
       const coincideTexto = !q || id.includes(q) || cliente.includes(q);
       const coincideFecha = !fecha || fechaHora.startsWith(fecha);
-      const coincideHora = !hora || fechaHora.includes(' ' + hora);
 
-      const mostrar = coincideTexto && coincideFecha && coincideHora;
+      const mostrar = coincideTexto && coincideFecha;
       fila.style.display = mostrar ? '' : 'none';
       if (mostrar) visibles++;
     });
@@ -426,13 +422,10 @@ $pagos = $stmt_pagos->fetchAll(PDO::FETCH_ASSOC);
 
   inputBusqueda.addEventListener('input', filtrarCitas);
   inputFecha.addEventListener('change', filtrarCitas);
-  inputHora.addEventListener('input', filtrarCitas);
-  inputHora.addEventListener('change', filtrarCitas);
 
   btnLimpiar.addEventListener('click', () => {
     inputBusqueda.value = '';
     inputFecha.value = '';
-    inputHora.value = '';
     filtrarCitas();
   });
 })();
